@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sequence Analyzer</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Sequence Analyzer</h1>
+
+    {% if error %}
+    <div class="error-banner">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="card">
+
+        <form method="POST" enctype="multipart/form-data">
+
+            <label>Paste Sequence</label>
+
+            <textarea
+                id="sequenceText"
+                name="sequence"
+                rows="8"
+                placeholder="Enter DNA or RNA sequence..."
+            >{{ sequence }}</textarea>
+
+            <div class="drop-zone" id="dropZone">
+                <p>Drag & Drop .txt File Here</p>
+                <p>or</p>
+
+                <input type="file" id="fileInput" name="sequence_file" accept=".txt">
+
+                <label for="fileInput" class="browse-btn">
+                    Browse File
+                </label>
+
+                <div id="fileName"></div>
+
+                <button type="button" id="removeFile">
+                    Remove File
+                </button>
+            </div>
+
+            <div class="operations">
+
+                <label>
+                    <input type="checkbox" name="operations" value="type"
+                    {% if "type" in selected_ops %}checked{% endif %}>
+                    Identify Type
+                </label>
+
+                <label>
+                    <input type="checkbox" name="operations" value="composition"
+                    {% if "composition" in selected_ops %}checked{% endif %}>
+                    Nucleotide Composition
+                </label>
+
+                <label>
+                    <input type="checkbox" name="operations" value="translate"
+                    {% if "translate" in selected_ops %}checked{% endif %}>
+                    DNA → mRNA
+                </label>
+
+                <label>
+                    <input type="checkbox" name="operations" value="transcribe"
+                    {% if "transcribe" in selected_ops %}checked{% endif %}>
+                    Complementary Strand
+                </label>
+
+                <label>
+                    <input type="checkbox" name="operations" value="reverse"
+                    {% if "reverse" in selected_ops %}checked{% endif %}>
+                    RNA → DNA
+                </label>
+
+                <label>
+                    <input type="checkbox" name="operations" value="protein"
+                    {% if "protein" in selected_ops %}checked{% endif %}>
+                    Protein Sequence
+                </label>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Analyze Sequence
+            </button>
+
+        </form>
+
+    </div>
+
+    {% for result in results %}
+
+    <div class="result-card">
+
+        {% if result.kind == "type" %}
+
+        <h2>Sequence Type</h2>
+
+        <span class="badge {{ result.label }}">
+            {{ result.label }}
+        </span>
+
+        {% endif %}
+
+        {% if result.kind == "composition" %}
+
+        <h2>Nucleotide Composition</h2>
+
+        <table>
+            <tr>
+                <th>Base</th>
+                <th>Count</th>
+                <th>Percentage</th>
+            </tr>
+
+            {% for base, count in result.counts.items() %}
+            <tr>
+                <td>{{ base }}</td>
+                <td>{{ count }}</td>
+                <td>{{ result.percentages[base] }}%</td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        {% endif %}
+
+        {% if result.kind == "sequence" %}
+
+        <h2>{{ result.title }}</h2>
+
+        <div class="sequence-block">
+            {{ result.sequence }}
+        </div>
+
+        {% endif %}
+
+        {% if result.kind == "protein" %}
+
+        <h2>Protein Sequence</h2>
+
+        {% if result.warning %}
+        <div class="warning">
+            {{ result.warning }}
+        </div>
+        {% endif %}
+
+        <div class="protein-container">
+
+            {% for item in result.protein %}
+
+            <div class="amino-chip
+                {% if item.amino == 'STOP' %}
+                    stop
+                {% endif %}
+
+                {% if item.amino == 'Unknown' %}
+                    unknown
+                {% endif %}
+            ">
+                <strong>{{ item.codon }}</strong>
+                <span>{{ item.amino }}</span>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
